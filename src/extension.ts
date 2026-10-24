@@ -317,8 +317,21 @@ export default function (pi: ExtensionAPI) {
   // continuation will run. This is the true idle point, so the completion timers start here.
   // Scheduling at agent_end would tick through the compaction summarization call (which runs
   // after agent_end, before agent_settled) and fire a false notification mid-compaction.
-  pi.on("agent_settled", async (_event, ctx) => {
+  pi.on("agent_settled", async (event, ctx) => {
     if (isSubagentSession(ctx.mode)) return;
+
+    // pi 1.1.0+: aborted=true means the run ended cancelled (user Esc, or an operational
+    // abort such as ctx.compact() aborting the in-flight run — pi 0.84.0+ #7370 routes
+    // those through here too). A cancelled run is not "done": the user is at the
+    // keyboard (they aborted) or pi's own machinery (compaction resume) owns the
+    // follow-through — a completion bell/telegram would be noise. On pi 1.0.0 hosts
+    // `aborted` is undefined → falsy → previous behavior.
+    if (event.aborted === true) {
+      cancelTimers();
+      pendingMessages = null;
+      pendingSnapshot = null;
+      return;
+    }
 
     // Consume the payload captured at agent_end (clear first so a later session_shutdown / new
     // run never reuses it). agent_end always precedes agent_settled within a run, so this is set.

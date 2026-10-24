@@ -413,4 +413,32 @@ describe("agent_end notification lifecycle", () => {
       // No session_before_compact ever fires for a real error → timers stay live (notification fires).
     });
   });
+
+  it("aborted settle (pi 1.1.0+ user Esc / ctx.compact abort) schedules NO completion timers", async () => {
+    const { pi, ctx } = createMockPi(() => false);
+    extension(pi);
+    // Full run that ends aborted (agent_end captured the payload, but the settle
+    // carries aborted=true — the user cancelled; no "done" bell/telegram).
+    await fire(pi, "session_start", {}, ctx);
+    await fire(pi, "agent_start", {}, ctx);
+    await fire(pi, "agent_end", agentEndEvent(), ctx);
+    await fire(pi, "agent_settled", { type: "agent_settled", aborted: true }, ctx);
+    expect(pendingTimers).toBe(0);
+  });
+
+  it("aborted settle also drops the captured agent_end payload (no stale reuse)", async () => {
+    const { pi, ctx } = createMockPi(() => false);
+    extension(pi);
+    await fire(pi, "session_start", {}, ctx);
+    await fire(pi, "agent_start", {}, ctx);
+    await fire(pi, "agent_end", agentEndEvent(), ctx);
+    await fire(pi, "agent_settled", { type: "agent_settled", aborted: true }, ctx);
+    // A later manual session_compact (idle) must not resurrect the aborted run's
+    // payload — session_compact SKIPS scheduling when pendingMessages is set, so
+    // clearing it on abort lets the compact path schedule its own bell+telegram (2).
+    // A stale payload would yield 0 (skip) — this assertion pins the clearing.
+    await fire(pi, "session_compact", {}, ctx);
+    expect(pendingTimers).toBe(2); // the compact path's own bell + telegram
+  });
 });
+
