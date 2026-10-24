@@ -441,4 +441,3 @@ describe("agent_end notification lifecycle", () => {
     expect(pendingTimers).toBe(2); // the compact path's own bell + telegram
   });
 });
-
