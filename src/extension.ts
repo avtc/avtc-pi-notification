@@ -250,7 +250,7 @@ export default function (pi: ExtensionAPI) {
   //
   // agent_settled carries no message content, so the messages + snapshot must be captured here.
   // (Extension ctx.compact()'s abort used to be suppressed via _disconnectFromAgent, so this
-  // handler never saw it; pi 0.84.0+ #7370 removed that suppression — see the abort guard below.)
+  // handler never saw it; pi 0.84.0+ (upstream issue 7370) removed that suppression — see the abort guard below.)
   pi.on("agent_end", async (event, ctx) => {
     if (isSubagentSession(ctx.mode)) return;
     // NOTE: do NOT guard on ctx.isIdle(). pi keeps session.isStreaming = true for
@@ -321,7 +321,7 @@ export default function (pi: ExtensionAPI) {
     if (isSubagentSession(ctx.mode)) return;
 
     // pi 1.1.0+: aborted=true means the run ended cancelled (user Esc, or an operational
-    // abort such as ctx.compact() aborting the in-flight run — pi 0.84.0+ #7370 routes
+    // abort such as ctx.compact() aborting the in-flight run — pi 0.84.0+ (upstream issue 7370) routes
     // those through here too). A cancelled run is not "done": the user is at the
     // keyboard (they aborted) or pi's own machinery (compaction resume) owns the
     // follow-through — a completion bell/telegram would be noise. On pi 1.0.0 hosts
